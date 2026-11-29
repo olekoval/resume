@@ -38,16 +38,26 @@ layout = dbc.Container(
                             children=[
                                 dbc.Row(
                                     [
-                                        dbc.Col(
+                                        dbc.Col(children=[
+                                            html.P("Вибіріть області зі списку", className="mb-1 mt-2"),
+                                            html.Small("Клацніть поза списком, щоб закрити його",
+                                                       className="text-muted d-block mb-1"),
                                             dcc.Dropdown(
                                                options=area,
                                                value=area, # All values selected by default
                                                id='areas',
                                                closeOnSelect=False,
-                                               multi=True
+                                               multi=True,
+                                               clearable=True,
+                                               placeholder="Усі області",
+                                               style={"fontSize": "12px"},
                                                ), 
-                                            width=4),
-                                        dbc.Col(dcc.Graph(id="main-chart"), width=8),
+                                            html.Div(id='value_dropdown',
+                                                     style={"fontSize": "12px"}),
+                                        ],
+                                            width=2),
+                                        dbc.Col(dcc.Graph(id="main-chart"), 
+                                                width=10),
                                     ]),
                                 #dbc.Row(
                                     #[
@@ -56,7 +66,8 @@ layout = dbc.Container(
                                 ]
                             ),
                     dbc.Tab(label="Опис",
-                            tab_id="description-tab"),
+                            tab_id="description-tab",
+                            active_label_class_name="bg-primary text-white")
                     ])
             ]
     )    
@@ -64,12 +75,15 @@ layout = dbc.Container(
 
 @callback(
         Output('main-chart', 'figure'),
+        Output('value_dropdown', 'children'),
         Input('areas', 'value')
 )
 def update_area(selected_areas):
+    area_list = selected_areas or area
+
     df = (
             base_lf # LazyFrame loaded at the start of the script
-            .filter(pl.col("residence_area").is_in(selected_areas or area))
+            .filter(pl.col("residence_area").is_in(area_list))
             .group_by("residence_area")
             .agg(
                 pl.col("edrpou").n_unique().alias("edrpou_count"),
@@ -79,6 +93,8 @@ def update_area(selected_areas):
             .sort("residence_area")
             .collect()
     )
+
+
     fig = px.scatter(
         df,
         x="patient_count",
@@ -95,4 +111,5 @@ def update_area(selected_areas):
         },
     )
     fig.update_layout(legend_title_text="Область")
-    return fig
+
+    return (fig, [html.Div(a) for a in area_list])
