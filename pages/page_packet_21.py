@@ -1,6 +1,7 @@
 import dash
 import dash_bootstrap_components as dbc
 from dash import html, dcc, Input, Output, callback
+import dash_ag_grid as dag
 import plotly.express as px
 import polars as pl
 from utils.data_loader import dataset_loader
@@ -18,6 +19,12 @@ area = (
         .to_list()
         )
 
+columnDefs = [
+        {"field": "residence_area", "headerName": "Область"},
+        {"field": "edrpou_count", "headerName": "Кількість медичних закладів"},
+        {"field": "patient_count", "headerName": "Кількість пацієнтів"},
+        {"field": "event_count", "headerName": "Кількість взаємодій з пацієнтами у медичному закладі"}
+]
 
 dash.register_page(__name__,
                    path='/portfolio/page-packet_21',
@@ -44,7 +51,7 @@ layout = dbc.Container(
                                                        className="text-muted d-block mb-1"),
                                             dcc.Dropdown(
                                                options=area,
-                                               value=area, # All values selected by default
+                                               value=None, # Nothing is selected initially -> displays the "All regions" placeholder
                                                id='areas',
                                                closeOnSelect=False,
                                                multi=True,
@@ -58,7 +65,14 @@ layout = dbc.Container(
                                             xs=12, # Full width (12 cols) on mobile screens (<768px)
                                             md=2   # 2 cols wide on medium and larger screens (>=768px)
                                                 ),
-                                        dbc.Col(dcc.Graph(id="main-chart"), 
+                                        dbc.Col(children=[
+                                                dcc.Graph(id="main-chart"),
+                                                dag.AgGrid(
+                                                    id="tabl-area",
+                                                    columnDefs=columnDefs,
+                                                    rowData=[]
+                                                    )
+                                                ],
                                                 xs=12, # Full width (12 cols) on mobile screens (<768px)
                                                 md=10  # 2 cols wide on medium and larger screens (>=768px)
                                                 ),
@@ -80,6 +94,7 @@ layout = dbc.Container(
 @callback(
         Output('main-chart', 'figure'),
         Output('value_dropdown', 'children'),
+        Output('tabl-area', 'rowData'), 
         Input('areas', 'value')
 )
 def update_area(selected_areas):
@@ -117,4 +132,9 @@ def update_area(selected_areas):
     )
     fig.update_layout(legend_title_text="Область")
 
-    return (fig, ", ".join(name.capitalize() for name in area_list)) # [html.Div(a) for a in area_list])
+    
+    return (
+            fig,
+            ", ".join(name.capitalize() for name in area_list), # [html.Div(a) for a in area_list])
+            df.to_dicts(), # Data for building the table
+        )
