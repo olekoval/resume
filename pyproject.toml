@@ -12,7 +12,8 @@ dependencies = [
     "dash-bootstrap-components (>=2.0.4,<3.0.0)",
     "polars[all] (>=2.1.0,<3.0.0)",
     "python-dotenv (>=1.2.4,<2.0.0)",
-    "adbc-driver-postgresql (>=1.13.0,<2.0.0)"
+    "adbc-driver-postgresql (>=1.13.0,<2.0.0)",
+    "dash-ag-grid (>=35.3.0,<36.0.0)"
 ]
 
 

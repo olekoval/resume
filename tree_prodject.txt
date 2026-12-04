@@ -5,8 +5,10 @@ resume/
   data/
     packet_21/
       dataset.parquet
-  pages/
-    page_packet_21.py
+  pages/		# каталог скриптів для сторінок
+    resume.py           # path = '/'
+    portfolio.py        # path = '/portfolio' 
+    page_packet_21.py   # path = '/portfolio/page-packet_21
   pyproject.toml
   temp/
     loader_temp.py

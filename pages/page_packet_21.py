@@ -55,9 +55,13 @@ layout = dbc.Container(
                                             html.Div(id='value_dropdown',
                                                      style={"fontSize": "12px"}),
                                         ],
-                                            width=2),
+                                            xs=12, # Full width (12 cols) on mobile screens (<768px)
+                                            md=2   # 2 cols wide on medium and larger screens (>=768px)
+                                                ),
                                         dbc.Col(dcc.Graph(id="main-chart"), 
-                                                width=10),
+                                                xs=12, # Full width (12 cols) on mobile screens (<768px)
+                                                md=10  # 2 cols wide on medium and larger screens (>=768px)
+                                                ),
                                     ]),
                                 #dbc.Row(
                                     #[
@@ -103,6 +107,7 @@ def update_area(selected_areas):
         color="residence_area",
         hover_name="residence_area",
         size_max=60,
+        template="plotly_white",
         labels={
             "patient_count": "Кількість пацієнтів",
             "edrpou_count": "Кількість закладів (ЄДРПОУ)",
@@ -112,4 +117,4 @@ def update_area(selected_areas):
     )
     fig.update_layout(legend_title_text="Область")
 
-    return (fig, [html.Div(a) for a in area_list])
+    return (fig, ", ".join(name.capitalize() for name in area_list)) # [html.Div(a) for a in area_list])
