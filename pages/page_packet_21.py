@@ -9,6 +9,10 @@ from utils.data_loader import dataset_loader
 # Directory containing the dataset files to read for packet_21
 base_lf = dataset_loader("packet_21") # turn DataFrame into LazyFrame
 
+# Sorted list of unique region names.
+# Computed once at page import and used:
+#   1) as the options for dcc.Dropdown (what to offer the user);
+#   2) as the default value in the callback when nothing is selected (i.e. "All regions").
 area = (
         base_lf.select(pl.col("residence_area"))
         .unique()
@@ -31,7 +35,7 @@ dash.register_page(__name__,
                    name="Пацієнти з ВІЛ та діагнозом B20"
                    )
 
-layout = dbc.Container(
+layout = html.Div(
         children=[
             html.Div([
                 html.H1('This is page_packet_21 page'),
@@ -82,9 +86,10 @@ layout = dbc.Container(
                                                                 "checkboxes": False,         # без чекбоксів, вибір кліком по рядку
                                                                 "enableClickSelection": True,
                                                             },
+                                                    # themeBalham theme of the table        
                                                     "theme": {
                                                         "function": (
-                                                              "themeBalham.withParams({"               # Тема стиля таблиці themeBalham
+                                                              "themeBalham.withParams({"               
                                                                   "accentColor: '#18BC9C', "
                                                                   "headerBackgroundColor: '#2C3E50', "          
                                                                   "headerTextColor: '#ffffff', "                
@@ -94,11 +99,11 @@ layout = dbc.Container(
                                                                   "rowHoverColor: 'rgba(44, 62, 80, 0.08)', "                # (необов'язково) підсвітка при наведенні
                                                                   "fontFamily: 'Lato, sans-serif', "            
                                                                   "fontSize: 13"
-                                                             "})"
+                                                                  "})"
                                                          )
-                                                        }
-                                                     }
-                                                    )
+                                                        },
+                                                     },
+                                                   ),
                                                 ],
                                                 xs=12, # Full width (12 cols) on mobile screens (<768px)
                                                 md=10  # 2 cols wide on medium and larger screens (>=768px)
