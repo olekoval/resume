@@ -22,7 +22,7 @@ area = (
 columnDefs = [
         {"field": "residence_area", "headerName": "Область"},
         {"field": "edrpou_count", "headerName": "Кількість медичних закладів"},
-        {"field": "patient_count", "headerName": "Кількість пацієнтів"},
+        {"field": "patient_count", "headerName": "Кількість пацієнтів", "sort": "desc"},
         {"field": "event_count", "headerName": "Кількість взаємодій з пацієнтами у медичному закладі"}
 ]
 
@@ -70,7 +70,34 @@ layout = dbc.Container(
                                                 dag.AgGrid(
                                                     id="tabl-area",
                                                     columnDefs=columnDefs,
-                                                    rowData=[]
+                                                    rowData=[],               # <-- приймає рядки з даними від callback (df.to_dicts())
+                                                    columnSize="sizeToFit",   # <-- розтягує стовпці на всю ширину
+                                                    defaultColDef={                                  
+                                                            "wrapHeaderText": True,   # переносити текст заголовка по словах
+                                                            "autoHeaderHeight": True, # висота заголовка підлаштовується під кількість рядків
+                                                        },
+                                                    dashGridOptions={
+                                                            "rowSelection": {
+                                                                "mode": "singleRow",         # один рядок; для кількох: "multiRow"
+                                                                "checkboxes": False,         # без чекбоксів, вибір кліком по рядку
+                                                                "enableClickSelection": True,
+                                                            },
+                                                    "theme": {
+                                                        "function": (
+                                                              "themeBalham.withParams({"               # Тема стиля таблиці themeBalham
+                                                                  "accentColor: '#18BC9C', "
+                                                                  "headerBackgroundColor: '#2C3E50', "          
+                                                                  "headerTextColor: '#ffffff', "                
+                                                                  "headerFontWeight: 700, "                     
+                                                                  "oddRowBackgroundColor: '#f8f9fa', "
+                                                                  "selectedRowBackgroundColor: 'rgba(24, 188, 156, 0.25)', "  # підсвітка вибраного рядка
+                                                                  "rowHoverColor: 'rgba(44, 62, 80, 0.08)', "                # (необов'язково) підсвітка при наведенні
+                                                                  "fontFamily: 'Lato, sans-serif', "            
+                                                                  "fontSize: 13"
+                                                             "})"
+                                                         )
+                                                        }
+                                                     }
                                                     )
                                                 ],
                                                 xs=12, # Full width (12 cols) on mobile screens (<768px)
@@ -125,7 +152,7 @@ def update_area(selected_areas):
         template="plotly_white",
         labels={
             "patient_count": "Кількість пацієнтів",
-            "edrpou_count": "Кількість закладів (ЄДРПОУ)",
+            "edrpou_count": "Кількість закладів",
             "event_count": "Кількість подій",
             "residence_area": "Область",
         },
