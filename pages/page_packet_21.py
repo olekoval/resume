@@ -47,8 +47,7 @@ layout = html.Div(
                             tab_id="graph-tab",
                             active_label_class_name="bg-primary text-white",
                             children=[
-                                dbc.Row(
-                                    [
+                                dbc.Row([
                                         dbc.Col(children=[
                                             html.P("Вибіріть області зі списку", className="mb-1 mt-2"),
                                             html.Small("Клацніть поза списком, щоб закрити його",
@@ -69,50 +68,51 @@ layout = html.Div(
                                             xs=12, # Full width (12 cols) on mobile screens (<768px)
                                             md=2   # 2 cols wide on medium and larger screens (>=768px)
                                                 ),
-                                        dbc.Col(children=[
-                                                dcc.Graph(id="main-chart"),
-                                                dag.AgGrid(
-                                                    id="tabl-area",
-                                                    columnDefs=columnDefs,
-                                                    rowData=[],               # <-- приймає рядки з даними від callback (df.to_dicts())
-                                                    columnSize="sizeToFit",   # <-- розтягує стовпці на всю ширину
-                                                    defaultColDef={                                  
-                                                            "wrapHeaderText": True,   # переносити текст заголовка по словах
-                                                            "autoHeaderHeight": True, # висота заголовка підлаштовується під кількість рядків
-                                                        },
-                                                    dashGridOptions={
-                                                            "rowSelection": {
-                                                                "mode": "singleRow",         # один рядок; для кількох: "multiRow"
-                                                                "checkboxes": False,         # без чекбоксів, вибір кліком по рядку
-                                                                "enableClickSelection": True,
-                                                            },
-                                                    # themeBalham theme of the table        
-                                                    "theme": {
-                                                        "function": (
-                                                              "themeBalham.withParams({"               
-                                                                  "accentColor: '#18BC9C', "
-                                                                  "headerBackgroundColor: '#2C3E50', "          
-                                                                  "headerTextColor: '#ffffff', "                
-                                                                  "headerFontWeight: 700, "                     
-                                                                  "oddRowBackgroundColor: '#f8f9fa', "
-                                                                  "selectedRowBackgroundColor: 'rgba(24, 188, 156, 0.25)', "  # підсвітка вибраного рядка
-                                                                  "rowHoverColor: 'rgba(44, 62, 80, 0.08)', "                # (необов'язково) підсвітка при наведенні
-                                                                  "fontFamily: 'Lato, sans-serif', "            
-                                                                  "fontSize: 13"
-                                                                  "})"
-                                                         )
-                                                        },
-                                                     },
-                                                   ),
-                                                ],
+                                        dbc.Col(dcc.Graph(id="main-chart"),
                                                 xs=12, # Full width (12 cols) on mobile screens (<768px)
-                                                md=10  # 2 cols wide on medium and larger screens (>=768px)
+                                                md=7  # 10 cols wide on medium and larger screens (>=768px)
                                                 ),
+                                        dbc.Col(dcc.Graph(id="sub-chart"),
+                                                xs=12,
+                                                md=3
+                                                )
                                     ]),
-                                #dbc.Row(
-                                    #[
-                                        #dbc.Col(dcc.Graph(id="sub-chart"), width=10),
-                                    #]),
+                                dbc.Row([
+                                        dbc.Col(dag.AgGrid(
+                                            id="tabl-area",
+                                            columnDefs=columnDefs,
+                                            rowData=[],               # <-- приймає рядки з даними від callback (df.to_dicts())
+                                            columnSize="sizeToFit",   # <-- розтягує стовпці на всю ширину
+                                            defaultColDef={                                  
+                                                    "wrapHeaderText": True,   # переносити текст заголовка по словах
+                                                    "autoHeaderHeight": True, # висота заголовка підлаштовується під кількість рядків
+                                                },
+                                            dashGridOptions={
+                                                    "rowSelection": {
+                                                        "mode": "singleRow",         # один рядок; для кількох: "multiRow"
+                                                        "checkboxes": False,         # без чекбоксів, вибір кліком по рядку
+                                                        "enableClickSelection": True,
+                                                    },
+                                            # themeBalham theme of the table        
+                                            "theme": {
+                                                "function": (
+                                                      "themeBalham.withParams({"               
+                                                          "accentColor: '#18BC9C', "
+                                                          "headerBackgroundColor: '#2C3E50', "          
+                                                          "headerTextColor: '#ffffff', "                
+                                                          "headerFontWeight: 700, "                     
+                                                          "oddRowBackgroundColor: '#f8f9fa', "
+                                                          "selectedRowBackgroundColor: 'rgba(24, 188, 156, 0.25)', "  # підсвітка вибраного рядка
+                                                          "rowHoverColor: 'rgba(44, 62, 80, 0.08)', "                # (необов'язково) підсвітка при наведенні
+                                                          "fontFamily: 'Lato, sans-serif', "            
+                                                          "fontSize: 13"
+                                                          "})"
+                                                 )
+                                                },
+                                              },  # end of dashGridOptions
+                                             ), xs=12, md={'size':10, 'offset':2}
+                                        )],
+                                    ),
                                 ]
                             ),
                     dbc.Tab(label="Опис",
@@ -170,3 +170,10 @@ def update_area(selected_areas):
             ", ".join(name.capitalize() for name in area_list), # [html.Div(a) for a in area_list])
             df.to_dicts(), # Data for building the table
         )
+
+@callback(
+        Output('sub-chart', 'figure'),
+        Input('main-chart', 'clickData'),
+)
+def update_sub_chart(click_data):
+    pass
