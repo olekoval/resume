@@ -49,32 +49,36 @@ layout = html.Div(
                             children=[
                                 dbc.Row([
                                         dbc.Col(children=[
-                                            html.P("Вибіріть області зі списку", className="mb-1 mt-2"),
-                                            html.Small("Клацніть поза списком, щоб закрити його",
-                                                       className="text-muted d-block mb-1"),
+                                           html.P("Виберіть області зі списку", className="mb-1 mt-2"),
+                                           html.Small("Клацніть поза списком, щоб закрити його",
+                                                       className="text-muted fst-italic d-block mb-1",
+                                                       style={"fontSize": "10px", "opacity": 0.6}
+                                                      ),
                                             dcc.Dropdown(
                                                options=area,
-                                               value=None, # Nothing is selected initially -> displays the "All regions" placeholder
+                                               value=area, 
                                                id='areas',
                                                closeOnSelect=False,
                                                multi=True,
                                                clearable=True,
-                                               placeholder="Усі області",
+                                               placeholder="Оберіть області",
                                                style={"fontSize": "12px"},
                                                ), 
-                                            html.Div(id='value_dropdown',
-                                                     style={"fontSize": "12px"}),
+                                            html.Div(id='value_dropdown', style={"fontSize": "10px", "fontWeight": "bold"},
+                                                     className="mt-5"),
                                         ],
                                             xs=12, # Full width (12 cols) on mobile screens (<768px)
                                             md=2   # 2 cols wide on medium and larger screens (>=768px)
                                                 ),
-                                        dbc.Col(dcc.Graph(id="main-chart"),
+                                        dbc.Col(dcc.Graph(id="main-chart",
+                                                          clickData={'points': [{'customdata': ['М.КИЇВ']}]}
+                                                          ),
                                                 xs=12, # Full width (12 cols) on mobile screens (<768px)
-                                                md=7  # 10 cols wide on medium and larger screens (>=768px)
+                                                md=6  # 10 cols wide on medium and larger screens (>=768px)
                                                 ),
                                         dbc.Col(dcc.Graph(id="sub-chart"),
                                                 xs=12,
-                                                md=3
+                                                md=4
                                                 )
                                     ]),
                                 dbc.Row([
@@ -110,7 +114,7 @@ layout = html.Div(
                                                  )
                                                 },
                                               },  # end of dashGridOptions
-                                             ), xs=12, md={'size':10, 'offset':2}
+                                             ), xs=12, md={'size':6, 'offset':2}
                                         )],
                                     ),
                                 ]
@@ -153,6 +157,7 @@ def update_area(selected_areas):
         size="event_count",
         color="residence_area",
         hover_name="residence_area",
+        custom_data = ["residence_area"], # makes the area name available in clickData
         size_max=60,
         template="plotly_white",
         labels={
@@ -162,7 +167,7 @@ def update_area(selected_areas):
             "residence_area": "Область",
         },
     )
-    fig.update_layout(legend_title_text="Область")
+    fig.update_layout(showlegend=False, margin=dict(l=40, r=10, t=30, b=40)) #(legend_title_text="Область")
 
     
     return (
@@ -176,4 +181,24 @@ def update_area(selected_areas):
         Input('main-chart', 'clickData'),
 )
 def update_sub_chart(click_data):
-    pass
+    # customdata is a list, so take the first element
+    area_name = click_data["points"][0]["customdata"][0]
+    df = (
+        base_lf # LazyFrame loaded at the start of the script
+        .filter(pl.col("residence_area") == area_name)
+        .group_by('patient_id')
+        .agg(pl.col('age_years').max())
+        .collect()
+        )
+
+    fig = px.histogram(df,
+                        x="age_years",
+                        template="plotly_white",
+                        labels={"age_years": "Вік, років", "count": "Кількість"},
+                        title=area_name,
+    )
+    fig.update_layout(showlegend=False, margin=dict(l=40, r=10, t=30, b=40))
+    fig.update_yaxes(title_text="Кількість пацієнтів")
+
+
+    return fig
