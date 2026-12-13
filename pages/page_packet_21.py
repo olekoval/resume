@@ -1,18 +1,30 @@
 import dash
 import dash_bootstrap_components as dbc
-from dash import html, dcc, Input, Output, callback
+from dash import html, dcc, Input, Output, callback, State, no_update
 import dash_ag_grid as dag
 import plotly.express as px
 import polars as pl
 from utils.data_loader import dataset_loader
 
+
+dash.register_page(
+    __name__, path="/portfolio/page-packet_21", name="Пацієнти з ВІЛ та діагнозом B20"
+)
+
 # Directory containing the dataset files to read for packet_21
 base_lf = dataset_loader("packet_21")  # turn DataFrame into LazyFrame
 
-# Sorted list of unique region names.
-# Computed once at page import and used:
-#   1) as the options for dcc.Dropdown (what to offer the user);
-#   2) as the default value in the callback when nothing is selected (i.e. "All regions").
+# Find the top residence area by unique patient count
+top_area = (
+     base_lf.group_by("residence_area")
+     .agg(pl.col("patient_id").n_unique().alias("n_patients"))
+     .sort("n_patients", descending=True)
+     .select("residence_area")
+     .first()
+     .collect()
+     .item()
+)         
+    
 area = (
     base_lf.select(pl.col("residence_area"))
     .unique()
@@ -33,15 +45,11 @@ columnDefs = [
     },
 ]
 
-dash.register_page(
-    __name__, path="/portfolio/page-packet_21", name="Пацієнти з ВІЛ та діагнозом B20"
-)
-
 layout = html.Div(
     children=[
         html.Div(
             [
-                html.H1("This is page_packet_21 page"),
+                html.H1("Пацієнти які лікувались у 2026 році за діагнозом ВІЛ"),
                 html.Div("This is page_packet_21 page content."),
             ]
         ),
@@ -106,9 +114,9 @@ layout = html.Div(
                                     dbc.Card(
                                         dcc.Graph(
                                             id="main-chart-graph",
-                                            clickData={
-                                                "points": [{"customdata": ["М.КИЇВ"]}]
-                                            },
+##                                            clickData={
+##                                                "points": [{"customdata": [top_area]}]
+##                                            },
                                         ),
                                         className="mt-3 shadow-sm border-0",
                                         # color="secondary",  # theme colour for the card border/header
@@ -141,10 +149,13 @@ layout = html.Div(
                                                 "autoHeaderHeight": True,  # висота заголовка підлаштовується під кількість рядків
                                             },
                                             dashGridOptions={
-                                                "rowSelection": {
-                                                    "mode": "singleRow",  # один рядок; для кількох: "multiRow"
-                                                    "checkboxes": False,  # без чекбоксів, вибір кліком по рядку
-                                                    "enableClickSelection": True,
+                                                "getRowId": {
+                                                    "function": "params.data.residence_area"
+                                                    },
+                                                "rowSelection": { # параметри які відповідають за виділення рядка:
+                                                    "mode": "singleRow",  # один рядок;
+                                                    "checkboxes": False,  # без чекбоксів
+                                                    "enableClickSelection": True, # вибір кліком по рядку
                                                 },
                                                 # themeBalham theme of the table
                                                 "theme": {
@@ -163,7 +174,7 @@ layout = html.Div(
                                                     )
                                                 },
                                             },  # end of dashGridOptions
-                                        ),
+                                        ), # end of dag.AgGrid
                                         className="mt-3 shadow-sm border-0",
                                     ),
                                     xs=12,
@@ -249,15 +260,15 @@ def update_area(selected_areas):
 
 @callback(
     Output("sub-chart-graph", "figure"),
-    Input("main-chart-graph", "clickData"),
+    Input("tabl-area", "selectedRows"),
 )
-def update_sub_chart(click_data):
-    # customdata is a list, so take the first element
-    area_name = click_data["points"][0]["customdata"][0]
+def update_sub_chart(selected_rows):
+    if not selected_rows:
+        raise dash.exceptions.PreventUpdate
+
+    area_name = selected_rows[0]["residence_area"]
     df = (
-        base_lf.filter(  # LazyFrame loaded at the start of the script
-            pl.col("residence_area") == area_name
-        )
+        base_lf.filter(pl.col("residence_area") == area_name)
         .group_by("patient_id")
         .agg(pl.col("age_years").max())
         .collect()
@@ -277,6 +288,29 @@ def update_sub_chart(click_data):
 
 
 @callback(
+    Output("tabl-area", "selectedRows", allow_duplicate=True),
+    Input("main-chart-graph", "clickData"),
+    State("tabl-area", "rowData"),
+    prevent_initial_call=True,
+)
+def sync_table_selection_from_chart(click_data, row_data):
+    if not click_data or not row_data:
+        return no_update
+
+    points = click_data.get("points") or []
+    customdata = points[0].get("customdata") if points else None
+    if not customdata:
+        return no_update
+
+    clicked_area = customdata[0]
+    matched_rows = [
+        row for row in row_data if row.get("residence_area") == clicked_area
+    ]
+
+    return matched_rows if matched_rows else no_update
+
+
+@callback(
     Output("region-selected-detail-graph", "figure"),
     Input(
         "tabl-area", "selectedRows"
@@ -284,8 +318,8 @@ def update_sub_chart(click_data):
 )
 def detail_region(selected_rows):
     # Nothing selected yet (e.g. rows are not loaded): do not redraw
-    ##    if not selected_rows:
-    ##        raise dash.exceptions.PreventUpdate
+    if not selected_rows:
+        raise dash.exceptions.PreventUpdate
 
     # selectedRows is a list, take the first (and only) selected row
     area_name = selected_rows[0]["residence_area"]
