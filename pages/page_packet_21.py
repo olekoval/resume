@@ -4,6 +4,7 @@ from dash import html, dcc, Input, Output, callback, State, no_update
 import dash_ag_grid as dag
 import plotly.express as px
 import polars as pl
+import plotly.graph_objects as go
 from utils.data_loader import dataset_loader
 
 
@@ -49,7 +50,7 @@ layout = html.Div(
     children=[
         html.Div(
             [
-                html.H1("Пацієнти які лікувались у 2026 році за діагнозом ВІЛ"),
+                html.H2("Пацієнти які лікувались за діагнозом ВІЛ у 2026 році"),
                 html.Div("This is page_packet_21 page content."),
             ]
         ),
@@ -102,36 +103,33 @@ layout = html.Div(
                                                     ],
                                                 ),
                                             ],
-                                            className="mt-3 shadow-sm",
+                                            className="mt-3 shadow-sm border-0 rounded-4 overflow-hidden",
                                             color="secondary",  # theme colour for the card border/header
                                             outline=True,  # outline only, body stays white
                                         )
                                     ],
                                     xs=12,  # Full width (12 cols) on mobile screens (<768px)
-                                    md=2,  # 2 cols wide on medium and larger screens (>=768px)
+                                    lg=2,  # 2 cols wide on medium and larger screens (>=768px)
                                 ),
                                 dbc.Col(
                                     dbc.Card(
                                         dcc.Graph(
                                             id="main-chart-graph",
-##                                            clickData={
-##                                                "points": [{"customdata": [top_area]}]
-##                                            },
                                         ),
-                                        className="mt-3 shadow-sm border-0",
+                                        className="mt-3 shadow-sm border-0 rounded-4 overflow-hidden",
                                         # color="secondary",  # theme colour for the card border/header
                                         # outline=True,  # outline only, body stays white
                                     ),
                                     xs=12,  # Full width (12 cols) on mobile screens (<768px)
-                                    md=6,  # 10 cols wide on medium and larger screens (>=768px)
+                                    lg=6,  # 10 cols wide on medium and larger screens (>=768px)
                                 ),
                                 dbc.Col(
                                     dbc.Card(
                                         dcc.Graph(id="sub-chart-graph"),
-                                        className="mt-3 shadow-sm border-0",
+                                        className="mt-3 shadow-sm border-0 rounded-4 overflow-hidden",
                                     ),
                                     xs=12,
-                                    md=4,
+                                    lg=4,
                                 ),
                             ]
                         ),
@@ -175,18 +173,18 @@ layout = html.Div(
                                                 },
                                             },  # end of dashGridOptions
                                         ), # end of dag.AgGrid
-                                        className="mt-3 shadow-sm border-0",
+                                        className="mt-3 shadow-sm border-0 rounded-4 overflow-hidden",
                                     ),
                                     xs=12,
-                                    md={"size": 6, "offset": 2},
+                                    lg={"size": 6, "offset": 2},
                                 ),
                                 dbc.Col(
                                     dbc.Card(
                                         dcc.Graph(id="region-selected-detail-graph"),
-                                        className="mt-3 shadow-sm border-0",
+                                        className="mt-3 shadow-sm border-0 rounded-4 overflow-hidden",
                                     ),
                                     xs=12,
-                                    md=4,
+                                    lg=4,
                                 ),  # close dbc.Col
                             ],
                         ),
@@ -257,6 +255,16 @@ def update_area(selected_areas):
         df.sort("patient_count", descending=True).head(1).to_dicts(),
     )
 
+def empty_figure(message="Оберіть область у таблиці"):
+    # Empty figure with a hint text instead of blank axes
+    fig = go.Figure()
+    fig.update_layout(
+        template="plotly_white",
+        xaxis={"visible": False},
+        yaxis={"visible": False},
+        annotations=[{"text": message, "showarrow": False, "font": {"size": 16}}],
+    )
+    return fig
 
 @callback(
     Output("sub-chart-graph", "figure"),
@@ -264,7 +272,7 @@ def update_area(selected_areas):
 )
 def update_sub_chart(selected_rows):
     if not selected_rows:
-        raise dash.exceptions.PreventUpdate
+        return empty_figure()
 
     area_name = selected_rows[0]["residence_area"]
     df = (
@@ -317,9 +325,9 @@ def sync_table_selection_from_chart(click_data, row_data):
     ),  # list of dicts, e.g. [{"residence_area": "М.КИЇВ", ...}]
 )
 def detail_region(selected_rows):
-    # Nothing selected yet (e.g. rows are not loaded): do not redraw
+    # Nothing selected: show an empty figure with a hint
     if not selected_rows:
-        raise dash.exceptions.PreventUpdate
+        return empty_figure()
 
     # selectedRows is a list, take the first (and only) selected row
     area_name = selected_rows[0]["residence_area"]
