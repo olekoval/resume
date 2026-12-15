@@ -225,26 +225,69 @@ def update_area(selected_areas):
         .collect()
     )
 
-    fig = px.scatter(
-        df,
-        x="patient_count",
-        y="edrpou_count",
-        size="event_count",
-        color="residence_area",
-        hover_name="residence_area",
-        custom_data=["residence_area"],  # makes the area name available in clickData
-        size_max=60,
-        template="plotly_white",
-        labels={
-            "patient_count": "Кількість пацієнтів",
-            "edrpou_count": "Кількість закладів",
-            "event_count": "Кількість подій",
-            "residence_area": "Область",
-        },
-    )
+##    fig = px.scatter(
+##        df,
+##        x="patient_count",
+##        y="edrpou_count",
+##        size="event_count",
+##        color="residence_area",
+##        hover_name="residence_area",
+##        custom_data=["residence_area"],  # makes the area name available in clickData
+##        size_max=60,
+##        template="plotly_white",
+##        labels={
+##            "patient_count": "Кількість пацієнтів",
+##            "edrpou_count": "Кількість закладів",
+##            "event_count": "Кількість подій",
+##            "residence_area": "Область",
+##        },
+##    )
+##    fig.update_layout(
+##        showlegend=False, margin=dict(l=40, r=10, t=30, b=40)
+##    )  # (legend_title_text="Область")
+        # Same bubble scaling as px size_max=60: one sizeref shared by all traces
+    max_events = df["event_count"].max() or 1
+    sizeref = 2.0 * max_events / (60**2)
+
+    fig = go.Figure()
+    # One trace per area, so each area gets its own colour (like color= in px)
+    for row in df.iter_rows(named=True):
+        fig.add_trace(
+            go.Scatter(
+                x=[row["patient_count"]],
+                y=[row["edrpou_count"]],
+                mode="markers",
+                name=row["residence_area"],
+                # 2D customdata, so clickData returns a list: customdata[0] == area name
+                customdata=[[row["residence_area"]]],
+                marker=dict(
+                    size=[row["event_count"]],
+                    sizemode="area",
+                    sizeref=sizeref,
+                    sizemin=4,
+                ),
+                hovertemplate=(
+                    "<b>%{customdata[0]}</b><br>"
+                    "Кількість пацієнтів=%{x}<br>"
+                    "Кількість закладів=%{y}<br>"
+                    "Кількість подій=%{marker.size}"
+                    "<extra></extra>"
+                ),
+            )
+        )
+
     fig.update_layout(
-        showlegend=False, margin=dict(l=40, r=10, t=30, b=40)
-    )  # (legend_title_text="Область")
+        template="plotly_white",
+        showlegend=False,
+        title=dict(
+        text="Пацієнти та медичні заклади за областями",
+        subtitle=dict(text="Розмір бульбашки — кількість взаємодій з пацієнтами"),
+        x=0.5,
+        ),
+        margin=dict(l=40, r=10, t=60, b=40),
+        xaxis_title="Кількість пацієнтів",
+        yaxis_title="Кількість закладів",
+    )
 
     return (
         fig,
