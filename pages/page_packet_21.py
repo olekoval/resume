@@ -15,17 +15,6 @@ dash.register_page(
 # Directory containing the dataset files to read for packet_21
 base_lf = dataset_loader("packet_21")  # turn DataFrame into LazyFrame
 
-# Find the top residence area by unique patient count
-top_area = (
-     base_lf.group_by("residence_area")
-     .agg(pl.col("patient_id").n_unique().alias("n_patients"))
-     .sort("n_patients", descending=True)
-     .select("residence_area")
-     .first()
-     .collect()
-     .item()
-)         
-    
 area = (
     base_lf.select(pl.col("residence_area"))
     .unique()
@@ -149,11 +138,11 @@ layout = html.Div(
                                             dashGridOptions={
                                                 "getRowId": {
                                                     "function": "params.data.residence_area"
-                                                    },
-                                                "rowSelection": { # параметри які відповідають за виділення рядка:
+                                                },
+                                                "rowSelection": {  # параметри які відповідають за виділення рядка:
                                                     "mode": "singleRow",  # один рядок;
                                                     "checkboxes": False,  # без чекбоксів
-                                                    "enableClickSelection": True, # вибір кліком по рядку
+                                                    "enableClickSelection": True,  # вибір кліком по рядку
                                                 },
                                                 # themeBalham theme of the table
                                                 "theme": {
@@ -172,7 +161,7 @@ layout = html.Div(
                                                     )
                                                 },
                                             },  # end of dashGridOptions
-                                        ), # end of dag.AgGrid
+                                        ),  # end of dag.AgGrid
                                         className="mt-3 shadow-sm border-0 rounded-4 overflow-hidden",
                                     ),
                                     xs=12,
@@ -201,17 +190,9 @@ layout = html.Div(
 )
 
 
-@callback(
-    Output("main-chart-graph", "figure"),
-    Output("value_dropdown", "children"),
-    Output("tabl-area", "rowData"),
-    Output("tabl-area", "selectedRows"),
-    Input("areas", "value"),
-)
-def update_area(selected_areas):
-    area_list = selected_areas or area
-
-    df = (
+def get_area_df(area_list):
+    # Aggregate metrics per residence area for the given list of areas
+    return (
         base_lf.filter(  # LazyFrame loaded at the start of the script
             pl.col("residence_area").is_in(area_list)
         )
@@ -225,39 +206,86 @@ def update_area(selected_areas):
         .collect()
     )
 
-##    fig = px.scatter(
-##        df,
-##        x="patient_count",
-##        y="edrpou_count",
-##        size="event_count",
-##        color="residence_area",
-##        hover_name="residence_area",
-##        custom_data=["residence_area"],  # makes the area name available in clickData
-##        size_max=60,
-##        template="plotly_white",
-##        labels={
-##            "patient_count": "Кількість пацієнтів",
-##            "edrpou_count": "Кількість закладів",
-##            "event_count": "Кількість подій",
-##            "residence_area": "Область",
-##        },
-##    )
-##    fig.update_layout(
-##        showlegend=False, margin=dict(l=40, r=10, t=30, b=40)
-##    )  # (legend_title_text="Область")
-        # Same bubble scaling as px size_max=60: one sizeref shared by all traces
+
+def empty_figure(message="Оберіть область у таблиці"):
+    # Empty figure with a hint text instead of blank axes
+    fig = go.Figure()
+    fig.update_layout(
+        template="plotly_white",
+        xaxis={"visible": False},
+        yaxis={"visible": False},
+        annotations=[{"text": message, "showarrow": False, "font": {"size": 16}}],
+    )
+    return fig
+
+
+@callback(
+    Output("value_dropdown", "children"),
+    Output("tabl-area", "rowData"),
+    Output("tabl-area", "selectedRows"),
+    Input("areas", "value"),
+)
+def update_area(selected_areas):
+    """Rebuild the table data and the default selection for the chosen areas.
+
+    Args:
+        selected_areas: Values of the areas dropdown; empty means all areas.
+
+    Returns:
+        Tuple of (areas text, table rows, default selected row).
+    """
+    area_list = selected_areas or area
+    df = get_area_df(area_list)
+
+    return (
+        ", ".join(name.title() for name in area_list),
+        df.to_dicts(),  # Data for building the table
+        df.sort("patient_count", descending=True)
+        .head(1)
+        .to_dicts(),  # default selection
+    )
+
+
+@callback(
+    Output("main-chart-graph", "figure"),
+    Input("areas", "value"),
+    Input("tabl-area", "selectedRows"),
+)
+def update_chart(selected_areas, selected_rows):
+    area_list = selected_areas or area
+    df = get_area_df(area_list)
+
+    # Area selected in the AgGrid table (None if nothing is selected)
+    selected_area = selected_rows[0]["residence_area"] if selected_rows else None
+
+    # Same bubble scaling as px size_max=60: one sizeref shared by all traces
     max_events = df["event_count"].max() or 1
     sizeref = 2.0 * max_events / (60**2)
 
     fig = go.Figure()
+    # Draw the selected area last, so its bubble and label are on top of the overlapping ones
+    rows = sorted(
+        df.iter_rows(named=True),
+        key=lambda r: r["residence_area"] == selected_area,  # False first, True last
+    )
     # One trace per area, so each area gets its own colour (like color= in px)
-    for row in df.iter_rows(named=True):
+    for row in rows:
         fig.add_trace(
             go.Scatter(
                 x=[row["patient_count"]],
                 y=[row["edrpou_count"]],
-                mode="markers",
+                mode="markers+text",
                 name=row["residence_area"],
+                # Label only for the area selected in the table
+                text=[
+                    (
+                        row["residence_area"]
+                        if row["residence_area"] == selected_area
+                        else ""
+                    )
+                ],
+                textposition="top center",  # label on top of the bubble
+                textfont=dict(size=12, color="black"),
                 # 2D customdata, so clickData returns a list: customdata[0] == area name
                 customdata=[[row["residence_area"]]],
                 marker=dict(
@@ -265,7 +293,9 @@ def update_area(selected_areas):
                     sizemode="area",
                     sizeref=sizeref,
                     sizemin=4,
+                    opacity=0.8,  # slightly transparent, so overlapped bubbles stay visible
                 ),
+                cliponaxis=False,  # trace-level property: do not clip labels near the plot edges
                 hovertemplate=(
                     "<b>%{customdata[0]}</b><br>"
                     "Кількість пацієнтів=%{x}<br>"
@@ -280,34 +310,17 @@ def update_area(selected_areas):
         template="plotly_white",
         showlegend=False,
         title=dict(
-        text="Пацієнти та медичні заклади за областями",
-        subtitle=dict(text="Розмір бульбашки — кількість взаємодій з пацієнтами"),
-        x=0.5,
+            text="Пацієнти та медичні заклади за областями",
+            subtitle=dict(text="Розмір бульбашки — кількість взаємодій з пацієнтами"),
+            x=0.5,
         ),
         margin=dict(l=40, r=10, t=60, b=40),
         xaxis_title="Кількість пацієнтів",
         yaxis_title="Кількість закладів",
     )
 
-    return (
-        fig,
-        ", ".join(
-            name.capitalize() for name in area_list
-        ),  # [html.Div(a) for a in area_list])
-        df.to_dicts(),  # Data for building the table
-        df.sort("patient_count", descending=True).head(1).to_dicts(),
-    )
-
-def empty_figure(message="Оберіть область у таблиці"):
-    # Empty figure with a hint text instead of blank axes
-    fig = go.Figure()
-    fig.update_layout(
-        template="plotly_white",
-        xaxis={"visible": False},
-        yaxis={"visible": False},
-        annotations=[{"text": message, "showarrow": False, "font": {"size": 16}}],
-    )
     return fig
+
 
 @callback(
     Output("sub-chart-graph", "figure"),

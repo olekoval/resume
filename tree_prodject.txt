@@ -12,4 +12,10 @@ resume/
   pyproject.toml
   temp/
     loader_temp.py
+  zensical.toml         # налаштування проєкту Zensical 
+  docs/                 # каталог файлів проєкту Zensical
+    index.md
+    images/
+      page_packet_21_layout.png
+  .github/workflows/docs.yml   # new, GitHub Pages workflow (Zensical)
 
