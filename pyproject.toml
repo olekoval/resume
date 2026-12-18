@@ -25,7 +25,3 @@ build-backend = "poetry.core.masonry.api"
 package-mode = false
 
 
-[dependency-groups]
-docs = [
-    "zensical (>=0.1.6,<0.2.0)"
-]
