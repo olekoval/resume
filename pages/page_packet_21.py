@@ -19,7 +19,7 @@ area = (
     base_lf.select(pl.col("residence_area"))
     .unique()
     .sort("residence_area")
-    # Execute the lazy query plan and materialize the DataFrame
+    # Execute the lazy query plan and materiali"xxxxxxxxxllkkl"""';;ze the DataFrame
     .collect()
     .to_series()
     .to_list()
@@ -40,7 +40,11 @@ layout = html.Div(
         html.Div(
             [
                 html.H2("Пацієнти які лікувались за діагнозом ВІЛ у 2026 році"),
-                html.Div("This is page_packet_21 page content."),
+                html.A("Технічна документація", 
+                       href="https://olekoval.github.io/resume-docs/",
+                       target="_blank",
+                       rel="noopener noreferrer",
+                )
             ]
         ),
         dbc.Tabs(
